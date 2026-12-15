@@ -7,8 +7,9 @@ import com.kasatka.alauncher.model.AppInfo
 
 class AppRepository(private val context: Context) {
     
+    private val pm: PackageManager = context.packageManager
+    
     fun getInstalledApps(): List<AppInfo> {
-        val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
         }
@@ -29,6 +30,4 @@ class AppRepository(private val context: Context) {
             context.startActivity(it)
         }
     }
-    
-    private val pm: PackageManager = context.packageManager
 }
