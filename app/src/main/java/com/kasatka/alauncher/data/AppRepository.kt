@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.runtime.mutableStateMapOf
+import com.kasatka.alauncher.model.AppInfo  // ← ЭТОТ ИМПОРТ БЫЛ ПРОПУЩЕН
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -15,7 +16,6 @@ class AppRepository(context: Context) {
     private val appCache = mutableListOf<AppInfo>()
     private var isLoaded = false
 
-    // Потокобезопасный снапшот-кэш: запись из фона -> авто-рекомпозиция
     val iconCache = mutableStateMapOf<String, Bitmap>()
 
     fun getInstalledApps(): List<AppInfo> {
@@ -37,7 +37,6 @@ class AppRepository(context: Context) {
         return appCache
     }
 
-    // Масштабирование до 96px -> экономия памяти и скорости
     private fun drawableToSmallBitmap(drawable: android.graphics.drawable.Drawable): Bitmap? {
         return try {
             val size = 96
