@@ -1,5 +1,6 @@
 package com.kasatka.alauncher.ui
 
+import androidx.compose.foundation.background
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.foundation.Image
