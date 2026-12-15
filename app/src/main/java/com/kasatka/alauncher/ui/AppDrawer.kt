@@ -1,5 +1,8 @@
 package com.kasatka.alauncher.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -14,9 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import androidx.compose.foundation.Image
 import com.kasatka.alauncher.data.AppRepository
 import com.kasatka.alauncher.model.AppInfo
 
@@ -30,19 +30,18 @@ fun AppDrawer(
     val appRepository = remember { AppRepository(context) }
     val allApps = remember { appRepository.getInstalledApps() }
     var searchQuery by remember { mutableStateOf("") }
-    
+
     val filteredApps = if (searchQuery.isEmpty()) {
         allApps
     } else {
         allApps.filter { it.appName.contains(searchQuery, ignoreCase = true) }
     }
-    
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // Поиск
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
@@ -51,14 +50,13 @@ fun AppDrawer(
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             singleLine = true
         )
-        
+
         Spacer(modifier = Modifier.height(16.dp))
-        
-        // Сетка приложений
+
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingBottom(80.dp)
+            contentPadding = PaddingValues(bottom = 80.dp)
         ) {
             items(filteredApps) { app ->
                 AppItem(
