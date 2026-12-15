@@ -5,28 +5,27 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import com.kasatka.alauncher.model.AppInfo
+import androidx.compose.runtime.mutableStateMapOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class AppRepository(context: Context) {
-    
+
     private val pm: PackageManager = context.packageManager
     private val appCache = mutableListOf<AppInfo>()
-    private val iconCache = mutableMapOf<String, Bitmap>()
     private var isLoaded = false
-    
+
+    // Потокобезопасный снапшот-кэш: запись из фона -> авто-рекомпозиция
+    val iconCache = mutableStateMapOf<String, Bitmap>()
+
     fun getInstalledApps(): List<AppInfo> {
-        if (isLoaded && appCache.isNotEmpty()) {
-            return appCache
-        }
-        
+        if (isLoaded && appCache.isNotEmpty()) return appCache
         appCache.clear()
         val intent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
         }
-        
-        val apps = pm.queryIntentActivities(intent, 0)
         appCache.addAll(
-            apps.map {
+            pm.queryIntentActivities(intent, 0).map {
                 AppInfo(
                     appName = it.loadLabel(pm).toString(),
                     packageName = it.activityInfo.packageName,
@@ -37,30 +36,28 @@ class AppRepository(context: Context) {
         isLoaded = true
         return appCache
     }
-    
-    fun getIconBitmap(packageName: String, drawable: android.graphics.drawable.Drawable): Bitmap? {
-        iconCache[packageName]?.let { return it }
-        
-        val bitmap = try {
-            Bitmap.createBitmap(
-                drawable.intrinsicWidth.coerceAtLeast(1),
-                drawable.intrinsicHeight.coerceAtLeast(1),
-                Bitmap.Config.ARGB_8888
-            ).also { bmp ->
-                val canvas = Canvas(bmp)
-                drawable.setBounds(0, 0, canvas.width, canvas.height)
-                drawable.draw(canvas)
-            }
-        } catch (e: Exception) {
-            null
-        }
-        
-        bitmap?.let { iconCache[packageName] = it }
-        return bitmap
+
+    // Масштабирование до 96px -> экономия памяти и скорости
+    private fun drawableToSmallBitmap(drawable: android.graphics.drawable.Drawable): Bitmap? {
+        return try {
+            val size = 96
+            val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(canvas)
+            bmp
+        } catch (e: Exception) { null }
     }
-    
+
+    suspend fun buildIconCache() = withContext(Dispatchers.Default) {
+        for (app in getInstalledApps()) {
+            if (!iconCache.containsKey(app.packageName)) {
+                drawableToSmallBitmap(app.icon)?.let { iconCache[app.packageName] = it }
+            }
+        }
+    }
+
     fun launchApp(packageName: String, context: Context) {
-        val intent = pm.getLaunchIntentForPackage(packageName)
-        intent?.let { context.startActivity(it) }
+        pm.getLaunchIntentForPackage(packageName)?.let { context.startActivity(it) }
     }
 }
