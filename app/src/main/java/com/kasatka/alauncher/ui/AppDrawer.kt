@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,28 +21,55 @@ import androidx.compose.ui.unit.dp
 import com.kasatka.alauncher.data.AppRepository
 import com.kasatka.alauncher.model.AppInfo
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppDrawer(
     onAppClick: (String) -> Unit,
-    onSettingsClick: () -> Unit
+    onClose: () -> Unit
 ) {
     val context = LocalContext.current
     val appRepository = remember { AppRepository(context) }
-    val allApps = remember { appRepository.getInstalledApps() }
+    
+    // Асинхронная загрузка приложений
+    var allApps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
     var searchQuery by remember { mutableStateOf("") }
-
+    
+    LaunchedEffect(Unit) {
+        allApps = appRepository.getInstalledApps()
+        isLoading = false
+    }
+    
+    // Фильтрация по поиску
     val filteredApps = if (searchQuery.isEmpty()) {
         allApps
     } else {
         allApps.filter { it.appName.contains(searchQuery, ignoreCase = true) }
     }
-
+    
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .padding(16.dp)
     ) {
+        // Заголовок с кнопкой назад
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onClose) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "Назад")
+            }
+            Text(
+                text = "Приложения",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
+        
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        // Поиск
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
@@ -50,19 +78,30 @@ fun AppDrawer(
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             singleLine = true
         )
-
+        
         Spacer(modifier = Modifier.height(16.dp))
-
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 80.dp)
-        ) {
-            items(filteredApps) { app ->
-                AppItem(
-                    app = app,
-                    onClick = { onAppClick(app.packageName) }
-                )
+        
+        // Индикатор загрузки
+        if (isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        } else {
+            // Сетка приложений
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(4),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 80.dp)
+            ) {
+                items(filteredApps) { app ->
+                    AppItem(
+                        app = app,
+                        onClick = { onAppClick(app.packageName) }
+                    )
+                }
             }
         }
     }
@@ -79,7 +118,7 @@ fun AppItem(
             .clickable { onClick() },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        val bitmap = remember { drawableToBitmap(app.icon) }
+        val bitmap = remember(app.packageName) { drawableToBitmap(app.icon) }
         Image(
             bitmap = bitmap.asImageBitmap(),
             contentDescription = app.appName,
