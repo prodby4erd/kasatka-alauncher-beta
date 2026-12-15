@@ -1,6 +1,5 @@
 package com.kasatka.alauncher
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,19 +14,10 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 Surface {
                     LauncherHome(
-                        onAppClick = { packageName ->
-                            launchApp(packageName)
-                        }
+                        onAppClick = { /* обработка внутри LauncherHome */ }
                     )
                 }
             }
-        }
-    }
-    
-    private fun launchApp(packageName: String) {
-        val intent = packageManager.getLaunchIntentForPackage(packageName)
-        intent?.let {
-            startActivity(it)
         }
     }
 }

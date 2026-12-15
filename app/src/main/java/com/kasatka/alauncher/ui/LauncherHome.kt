@@ -13,37 +13,59 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.kasatka.alauncher.data.AppRepository
 import com.kasatka.alauncher.model.AppInfo
+import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LauncherHome(
     onAppClick: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    val appRepository = remember { AppRepository(context) }
+    
     var drawerOpen by remember { mutableStateOf(false) }
     var settingsMenuOpen by remember { mutableStateOf(false) }
+    var gridColumns by remember { mutableIntStateOf(4) }
+    var isDarkTheme by remember { mutableStateOf(true) }
     
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Рабочий стол (фон)
+    val backgroundColor = if (isDarkTheme) Color(0xFF0f0f1a) else Color(0xFFf5f5f5)
+    val textColor = if (isDarkTheme) Color.White else Color.Black
+    
+    Box(modifier = Modifier.fillMaxSize().background(backgroundColor)) {
+        // Рабочий стол
         HomeScreenContent(
+            backgroundColor = backgroundColor,
+            textColor = textColor,
             onOpenDrawer = { drawerOpen = true },
-            onSettingsClick = { settingsMenuOpen = true }
+            onSettingsClick = { settingsMenuOpen = !settingsMenuOpen }
         )
         
-        // Dropdown меню настроек
+        // Dropdown меню — привязан к правому верхнему углу
         DropdownMenu(
             expanded = settingsMenuOpen,
             onDismissRequest = { settingsMenuOpen = false },
-            modifier = Modifier.align(Alignment.TopEnd)
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 48.dp, end = 16.dp)
         ) {
             DropdownMenuItem(
-                text = { Text("Тема") },
-                onClick = { settingsMenuOpen = false }
+                text = { Text("Сетка: $gridColumns колонок") },
+                onClick = {
+                    gridColumns = when (gridColumns) {
+                        3 -> 4
+                        4 -> 5
+                        5 -> 3
+                        else -> 4
+                    }
+                }
             )
             DropdownMenuItem(
-                text = { Text("Сетка иконок") },
-                onClick = { settingsMenuOpen = false }
+                text = { Text(if (isDarkTheme) "Светлая тема" else "Тёмная тема") },
+                onClick = { isDarkTheme = !isDarkTheme }
             )
             DropdownMenuItem(
                 text = { Text("О лаунчере") },
@@ -51,11 +73,13 @@ fun LauncherHome(
             )
         }
         
-        // App Drawer (выезжает справа)
+        // App Drawer
         if (drawerOpen) {
             AppDrawer(
+                appRepository = appRepository,
+                gridColumns = gridColumns,
                 onAppClick = { packageName ->
-                    onAppClick(packageName)
+                    appRepository.launchApp(packageName, context)
                     drawerOpen = false
                 },
                 onClose = { drawerOpen = false }
@@ -66,46 +90,40 @@ fun LauncherHome(
 
 @Composable
 fun HomeScreenContent(
+    backgroundColor: Color,
+    textColor: Color,
     onOpenDrawer: () -> Unit,
     onSettingsClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF1a1a2e))
             .padding(16.dp)
     ) {
-        // Верхняя панель
+        // Только кнопка настроек, без заголовка
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 32.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
         ) {
-            Text(
-                text = "Kasatka",
-                style = MaterialTheme.typography.headlineMedium,
-                color = Color.White
-            )
             IconButton(onClick = onSettingsClick) {
                 Icon(
                     Icons.Default.MoreVert,
                     contentDescription = "Настройки",
-                    tint = Color.White
+                    tint = textColor
                 )
             }
         }
         
-        // Пустой рабочий стол (пока без иконок)
         Spacer(modifier = Modifier.weight(1f))
         
-        // Кнопка открытия drawer
+        // Кнопка открытия drawer внизу
         Button(
             onClick = onOpenDrawer,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
-            Text("Открыть приложения")
+            Text("Приложения")
         }
+        
+        Spacer(modifier = Modifier.height(32.dp))
     }
 }
