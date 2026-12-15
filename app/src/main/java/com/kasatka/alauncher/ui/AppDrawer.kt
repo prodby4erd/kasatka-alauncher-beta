@@ -1,8 +1,6 @@
 package com.kasatka.alauncher.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -15,8 +13,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.kasatka.alauncher.data.AppRepository
 import com.kasatka.alauncher.model.AppInfo
 
@@ -24,6 +24,7 @@ import com.kasatka.alauncher.model.AppInfo
 fun AppDrawer(
     appRepository: AppRepository,
     gridColumns: Int,
+    isDarkTheme: Boolean,
     onAppClick: (String) -> Unit,
     onClose: () -> Unit
 ) {
@@ -36,10 +37,13 @@ fun AppDrawer(
         allApps.filter { it.appName.contains(searchQuery, ignoreCase = true) }
     }
     
+    val backgroundColor = if (isDarkTheme) Color(0xFF0f0f1a) else Color(0xFFf5f5f5)
+    val textColor = if (isDarkTheme) Color.White else Color.Black
+    
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(backgroundColor)
             .padding(16.dp)
     ) {
         Row(
@@ -47,12 +51,17 @@ fun AppDrawer(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Назад")
+                Icon(
+                    Icons.Default.ArrowBack,
+                    contentDescription = "Назад",
+                    tint = textColor
+                )
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Приложения",
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmall,
+                color = textColor
             )
         }
         
@@ -64,7 +73,11 @@ fun AppDrawer(
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("Поиск...") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-            singleLine = true
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = textColor,
+                unfocusedTextColor = textColor
+            )
         )
         
         Spacer(modifier = Modifier.height(16.dp))
@@ -77,7 +90,6 @@ fun AppDrawer(
             items(filteredApps, key = { it.packageName }) { app ->
                 AppItem(
                     app = app,
-                    appRepository = appRepository,
                     onClick = { onAppClick(app.packageName) }
                 )
             }
@@ -88,7 +100,6 @@ fun AppDrawer(
 @Composable
 fun AppItem(
     app: AppInfo,
-    appRepository: AppRepository,
     onClick: () -> Unit
 ) {
     Column(
@@ -97,17 +108,15 @@ fun AppItem(
             .clickable { onClick() },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        val bitmap = remember(app.packageName) {
-            appRepository.getIconBitmap(app.packageName, app.icon)
-        }
-        
-        bitmap?.let {
-            Image(
-                bitmap = it.asImageBitmap(),
-                contentDescription = app.appName,
-                modifier = Modifier.size(56.dp)
-            )
-        }
+        // Coil загружает иконку асинхронно с кэшем
+        AsyncImage(
+            model = ImageRequest.Builder(LocalContext.current)
+                .data(app.icon)
+                .crossfade(true)
+                .build(),
+            contentDescription = app.appName,
+            modifier = Modifier.size(56.dp)
+        )
         
         Spacer(modifier = Modifier.height(4.dp))
         Text(

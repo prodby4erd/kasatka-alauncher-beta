@@ -13,9 +13,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface {
-                    LauncherHome(
-                        onAppClick = { /* обработка внутри LauncherHome */ }
-                    )
+                    LauncherHome()
                 }
             }
         }
