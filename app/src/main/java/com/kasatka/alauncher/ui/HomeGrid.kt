@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kasatka.alauncher.data.AppRepository
 import com.kasatka.alauncher.data.HomeRepository
@@ -20,21 +21,19 @@ fun HomeGrid(
 	appRepository: AppRepository,
 	homeRepository: HomeRepository,
 	gridColumns: Int,
-	wallpaperPath: String?,
 	textColor: Color,
 	showGrid: Boolean,
+	statusBarPadding: Dp,
 	onAppClick: (String) -> Unit
 ) {
 	val layout = remember { mutableStateListOf<HomeItem>() }
 	LaunchedEffect(Unit) { layout.addAll(homeRepository.getHomeLayout()) }
 
-	val statusBarsPadding = WindowInsets.statusBars.asPaddingValues()
-
 	Column(
 		modifier = Modifier
 			.fillMaxSize()
 			.padding(
-				top = statusBarsPadding.calculateTopPadding() + 16.dp,
+				top = statusBarPadding + 16.dp, // Отступ под статусбар
 				start = 16.dp,
 				end = 16.dp,
 				bottom = 100.dp
@@ -64,14 +63,10 @@ fun HomeGrid(
 								)
 							}
 						} else if (showGrid) {
-							// Пустая ячейка сетки
 							Box(
 								Modifier
 									.size(48.dp)
-									.background(
-										textColor.copy(alpha = 0.1f),
-										CircleShape
-									)
+									.background(textColor.copy(alpha = 0.1f), CircleShape)
 							)
 						}
 					}

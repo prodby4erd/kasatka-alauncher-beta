@@ -1,17 +1,17 @@
 package com.kasatka.alauncher.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,12 +22,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.kasatka.alauncher.data.AppRepository
 import com.kasatka.alauncher.data.HomeRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-private val MenuEasing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
 
 @Composable
 fun LauncherRoot() {
@@ -61,60 +60,29 @@ fun LauncherRoot() {
 	val textColor = if (isDarkTheme) Color.White else Color.Black
 	val menuBg = if (isDarkTheme) Color(0xFF1c1c2e) else Color(0xFFffffff)
 
+	// Отступ статусбара
+	val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
 	val wallpaperBitmap = remember(wallpaperPath) {
 		if (wallpaperPath != null) {
-			runCatching {
-				android.graphics.BitmapFactory.decodeFile(wallpaperPath)
-			}.getOrNull()
+			runCatching { android.graphics.BitmapFactory.decodeFile(wallpaperPath) }.getOrNull()
 		} else null
 	}
 
-	// Получаем отступ статусбара
-	val statusBarsPadding = WindowInsets.statusBars.asPaddingValues()
+	// Обработка кнопки "Назад"
+	BackHandler(enabled = drawerOpen || menuOpen) {
+		if (drawerOpen) drawerOpen = false
+		else if (menuOpen) menuOpen = false
+	}
 
-	Box(
+	// Корневой Column, чтобы меню сдвигало контент вниз
+	Column(
 		modifier = Modifier
 			.fillMaxSize()
 			.background(backgroundColor)
 	) {
-		// Обои
-		if (wallpaperBitmap != null) {
-			Image(
-				bitmap = wallpaperBitmap.asImageBitmap(),
-				contentDescription = null,
-				modifier = Modifier
-					.fillMaxSize()
-					.alpha(0.4f)
-			)
-		}
-
-		// Рабочий стол с иконками
-		HomeGrid(
-			appRepository = appRepository,
-			homeRepository = homeRepository,
-			gridColumns = gridColumns,
-			wallpaperPath = wallpaperPath,
-			textColor = textColor,
-			showGrid = showGrid,
-			onAppClick = { pkg -> appRepository.launchApp(pkg, context) }
-		)
-
-		// Кнопка меню (с отступом под статусбар)
-		IconButton(
-			onClick = { menuOpen = !menuOpen },
-			modifier = Modifier
-				.align(Alignment.TopEnd)
-				.padding(top = statusBarsPadding.calculateTopPadding() + 8.dp, end = 16.dp)
-		) {
-			Icon(Icons.Default.MoreVert, "Меню", tint = textColor)
-		}
-
-		// Меню
-		AnimatedVisibility(
-			visible = menuOpen,
-			enter = expandVertically(animationSpec = tween(280, easing = MenuEasing)),
-			exit = shrinkVertically(animationSpec = tween(220, easing = MenuEasing))
-		) {
+		// --- ВЕРХНЯЯ ЧАСТЬ: МЕНЮ ---
+		if (menuOpen) {
 			MenuContent(
 				menuOpen = menuOpen,
 				gridColumns = gridColumns,
@@ -122,13 +90,10 @@ fun LauncherRoot() {
 				showGrid = showGrid,
 				textColor = textColor,
 				menuBg = menuBg,
+				statusBarPadding = statusBarPadding,
+				onClose = { menuOpen = false },
 				onCycleGrid = {
-					gridColumns = when (gridColumns) {
-						3 -> 4
-						4 -> 5
-						5 -> 3
-						else -> 4
-					}
+					gridColumns = when (gridColumns) { 3 -> 4; 4 -> 5; 5 -> 3; else -> 4 }
 				},
 				onToggleTheme = { isDarkTheme = !isDarkTheme },
 				onToggleGrid = { showGrid = !showGrid },
@@ -136,35 +101,76 @@ fun LauncherRoot() {
 			)
 		}
 
-		// Кнопка drawer (с отступом снизу)
+		// --- СРЕДНЯЯ ЧАСТЬ: РАБОЧИЙ СТОЛ ---
+		Box(
+			modifier = Modifier
+				.weight(1f)
+				.fillMaxWidth()
+		) {
+			// Обои
+			if (wallpaperBitmap != null) {
+				Image(
+					bitmap = wallpaperBitmap.asImageBitmap(),
+					contentDescription = null,
+					modifier = Modifier
+						.fillMaxSize()
+						.alpha(0.4f)
+				)
+			}
+
+			HomeGrid(
+				appRepository = appRepository,
+				homeRepository = homeRepository,
+				gridColumns = gridColumns,
+				textColor = textColor,
+				showGrid = showGrid,
+				statusBarPadding = statusBarPadding,
+				onAppClick = { pkg -> appRepository.launchApp(pkg, context) }
+			)
+
+			// Кнопка открытия меню (с отступом статусбара)
+			IconButton(
+				onClick = { menuOpen = !menuOpen },
+				modifier = Modifier
+					.align(Alignment.TopEnd)
+					.padding(top = statusBarPadding, end = 16.dp)
+			) {
+				Icon(Icons.Default.MoreVert, "Меню", tint = textColor)
+			}
+		}
+
+		// --- НИЖНЯЯ ЧАСТЬ: КНОПКА ПРИЛОЖЕНИЙ ---
 		Button(
 			onClick = { drawerOpen = true },
 			modifier = Modifier
-				.align(Alignment.BottomCenter)
+				.align(Alignment.CenterHorizontally)
 				.padding(bottom = 32.dp)
 		) {
 			Text("Приложения")
 		}
-
-		// Drawer
-		if (drawerOpen) {
-			AppDrawer(
-				appRepository = appRepository,
-				gridColumns = gridColumns,
-				isDarkTheme = isDarkTheme,
-				textColor = textColor,
-				onAppClick = { pkg ->
-					appRepository.launchApp(pkg, context)
-					drawerOpen = false
-				},
-				onClose = { drawerOpen = false }
-			)
-		}
 	}
 
+	// Шторка приложений
+	if (drawerOpen) {
+		AppDrawer(
+			appRepository = appRepository,
+			gridColumns = gridColumns,
+			isDarkTheme = isDarkTheme,
+			textColor = textColor,
+			onAppClick = { pkg ->
+				appRepository.launchApp(pkg, context)
+				drawerOpen = false
+			},
+			onClose = { drawerOpen = false }
+		)
+	}
+
+	// Диалог "О лаунчере"
 	if (aboutOpen) {
 		AlertDialog(
 			onDismissRequest = { aboutOpen = false },
+			properties = DialogProperties(usePlatformDefaultWidth = false),
+			modifier = Modifier.padding(32.dp),
 			title = { Text("Kasatka Launcher") },
 			text = { Text("Beta v1.0\nKotlin + Jetpack Compose") },
 			confirmButton = {
@@ -182,6 +188,8 @@ private fun MenuContent(
 	showGrid: Boolean,
 	textColor: Color,
 	menuBg: Color,
+	statusBarPadding: androidx.compose.ui.unit.Dp,
+	onClose: () -> Unit,
 	onCycleGrid: () -> Unit,
 	onToggleTheme: () -> Unit,
 	onToggleGrid: () -> Unit,
@@ -191,12 +199,25 @@ private fun MenuContent(
 		modifier = Modifier
 			.fillMaxWidth()
 			.background(menuBg)
-			.padding(vertical = 8.dp)
+			.padding(top = statusBarPadding) // Отступ под статусбар
 	) {
-		MenuItem(0, menuOpen, textColor, onClick = onCycleGrid) {
-			Row(verticalAlignment = Alignment.CenterVertically) {
-				Text("Сетка: $gridColumns", color = textColor)
+		// Шапка меню с кнопкой закрытия
+		Row(
+			modifier = Modifier
+				.fillMaxWidth()
+				.padding(horizontal = 16.dp, vertical = 12.dp),
+			horizontalArrangement = Arrangement.SpaceBetween,
+			verticalAlignment = Alignment.CenterVertically
+		) {
+			Text("Настройки", style = MaterialTheme.typography.titleMedium, color = textColor)
+			IconButton(onClick = onClose) {
+				Icon(Icons.Default.Close, contentDescription = "Закрыть", tint = textColor)
 			}
+		}
+
+		// Пункты меню с каскадной анимацией
+		MenuItem(0, menuOpen, textColor, onClick = onCycleGrid) {
+			Text("Сетка: $gridColumns колонок", color = textColor)
 		}
 		MenuItem(1, menuOpen, textColor, onClick = onToggleGrid) {
 			Text(if (showGrid) "Скрыть сетку" else "Показать сетку", color = textColor)
@@ -207,6 +228,8 @@ private fun MenuContent(
 		MenuItem(3, menuOpen, textColor, onClick = onAbout) {
 			Text("О лаунчере", color = textColor)
 		}
+		
+		Spacer(Modifier.height(16.dp))
 	}
 }
 
@@ -218,22 +241,23 @@ private fun MenuItem(
 	onClick: () -> Unit,
 	content: @Composable () -> Unit
 ) {
-	val alpha by animateFloatAsState(
-		targetValue = if (visible) 1f else 0.6f,
-		animationSpec = tween(
-			350,
-			delayMillis = if (visible) index * 70 else 0,
-			easing = MenuEasing
-		),
-		label = "fade"
-	)
-	Row(
-		modifier = Modifier
-			.fillMaxWidth()
-			.clickable { onClick() }
-			.padding(horizontal = 20.dp, vertical = 14.dp),
-		verticalAlignment = Alignment.CenterVertically
+	// Каскадное появление: каждый следующий пункт появляется с задержкой
+	AnimatedVisibility(
+		visible = visible,
+		enter = fadeIn(animationSpec = tween(300, delayMillis = index * 60)) +
+				slideInVertically(
+					initialOffsetY = { -20 },
+					animationSpec = tween(300, delayMillis = index * 60)
+				)
 	) {
-		Box(modifier = Modifier.alpha(alpha)) { content() }
+		Row(
+			modifier = Modifier
+				.fillMaxWidth()
+				.clickable { onClick() }
+				.padding(horizontal = 20.dp, vertical = 14.dp),
+			verticalAlignment = Alignment.CenterVertically
+		) {
+			content()
+		}
 	}
 }

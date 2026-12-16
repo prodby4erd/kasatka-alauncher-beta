@@ -15,10 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.kasatka.alauncher.data.HomeRepository
-import java.io.File
 
 @Composable
 fun OnboardingScreen(onFinish: () -> Unit) {
@@ -47,23 +47,16 @@ fun OnboardingScreen(onFinish: () -> Unit) {
 			horizontalAlignment = Alignment.CenterHorizontally,
 			modifier = Modifier.padding(32.dp)
 		) {
-			Text(
-				"Kasatka Launcher",
-				color = Color.White,
-				style = MaterialTheme.typography.headlineMedium
-			)
+			Text("Kasatka Launcher", color = Color.White, style = MaterialTheme.typography.headlineMedium)
 			Spacer(Modifier.height(8.dp))
-			Text(
-				"Настройте лаунчер",
-				color = Color.White.copy(alpha = 0.7f)
-			)
+			Text("Настройте лаунчер", color = Color.White.copy(alpha = 0.7f))
 			Spacer(Modifier.height(32.dp))
 
-			// Превью экрана с обоями
+			// Мокап экрана с пропорциями смартфона (9:19.5)
 			Box(
 				modifier = Modifier
-					.width(200.dp)
-					.height(360.dp)
+					.width(180.dp)
+					.aspectRatio(9f / 19.5f)
 					.clip(RoundedCornerShape(24.dp))
 					.background(Color.Black),
 				contentAlignment = Alignment.Center
@@ -72,7 +65,8 @@ fun OnboardingScreen(onFinish: () -> Unit) {
 					Image(
 						bitmap = wallpaperBitmap!!.asImageBitmap(),
 						contentDescription = null,
-						modifier = Modifier.fillMaxSize()
+						modifier = Modifier.fillMaxSize(),
+						contentScale = ContentScale.Crop // Растягивает обои на весь экран мокапа
 					)
 				} else {
 					Box(
@@ -99,7 +93,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
 					}
 				}
 
-				// Mock-up иконок на рабочем столе
+				// Mock-up иконок
 				Column(
 					modifier = Modifier
 						.fillMaxSize()
@@ -112,25 +106,15 @@ fun OnboardingScreen(onFinish: () -> Unit) {
 						horizontalArrangement = Arrangement.SpaceEvenly
 					) {
 						repeat(4) {
-							Box(
-								Modifier
-									.size(32.dp)
-									.background(Color.White.copy(alpha = 0.3f), CircleShape)
-							)
+							Box(Modifier.size(32.dp).background(Color.White.copy(alpha = 0.3f), CircleShape))
 						}
 					}
 					Row(
-						modifier = Modifier
-							.fillMaxWidth()
-							.padding(bottom = 8.dp),
+						modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
 						horizontalArrangement = Arrangement.SpaceEvenly
 					) {
 						repeat(4) {
-							Box(
-								Modifier
-									.size(32.dp)
-									.background(Color.White.copy(alpha = 0.3f), CircleShape)
-							)
+							Box(Modifier.size(32.dp).background(Color.White.copy(alpha = 0.3f), CircleShape))
 						}
 					}
 				}
