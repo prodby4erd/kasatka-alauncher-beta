@@ -21,6 +21,7 @@ import com.kasatka.alauncher.data.HomeRepository
 import com.kasatka.alauncher.model.HomeItem
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import kotlinx.coroutines.withContext
 
 @Composable
 fun HomeGrid(
