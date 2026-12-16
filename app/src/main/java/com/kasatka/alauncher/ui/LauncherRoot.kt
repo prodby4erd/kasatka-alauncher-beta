@@ -3,7 +3,10 @@ package com.kasatka.alauncher.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -11,18 +14,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import com.kasatka.alauncher.data.AppRepository
 import com.kasatka.alauncher.data.HomeRepository
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +61,6 @@ fun LauncherRoot() {
 	val textColor = if (isDarkTheme) Color.White else Color.Black
 	val menuBg = if (isDarkTheme) Color(0xFF1c1c2e) else Color(0xFFffffff)
 
-	// Отступ статусбара
 	val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
 	val wallpaperBitmap = remember(wallpaperPath) {
@@ -69,20 +69,31 @@ fun LauncherRoot() {
 		} else null
 	}
 
-	// Обработка кнопки "Назад"
-	BackHandler(enabled = drawerOpen || menuOpen) {
-		if (drawerOpen) drawerOpen = false
-		else if (menuOpen) menuOpen = false
+	BackHandler(enabled = drawerOpen || menuOpen || aboutOpen) {
+		when {
+			aboutOpen -> aboutOpen = false
+			drawerOpen -> drawerOpen = false
+			menuOpen -> menuOpen = false
+		}
 	}
 
-	// Корневой Column, чтобы меню сдвигало контент вниз
 	Column(
 		modifier = Modifier
 			.fillMaxSize()
 			.background(backgroundColor)
 	) {
-		// --- ВЕРХНЯЯ ЧАСТЬ: МЕНЮ ---
-		if (menuOpen) {
+		// Меню с анимацией выпадения
+		AnimatedVisibility(
+			visible = menuOpen,
+			enter = expandVertically(
+				expandFrom = Alignment.Top,
+				animationSpec = tween(300)
+			) + fadeIn(animationSpec = tween(300)),
+			exit = shrinkVertically(
+				shrinkTowards = Alignment.Top,
+				animationSpec = tween(200)
+			) + fadeOut(animationSpec = tween(200))
+		) {
 			MenuContent(
 				menuOpen = menuOpen,
 				gridColumns = gridColumns,
@@ -101,20 +112,19 @@ fun LauncherRoot() {
 			)
 		}
 
-		// --- СРЕДНЯЯ ЧАСТЬ: РАБОЧИЙ СТОЛ ---
+		// Рабочий стол
 		Box(
 			modifier = Modifier
 				.weight(1f)
 				.fillMaxWidth()
 		) {
-			// Обои
+			// Обои на весь экран без затемнения
 			if (wallpaperBitmap != null) {
 				Image(
 					bitmap = wallpaperBitmap.asImageBitmap(),
 					contentDescription = null,
-					modifier = Modifier
-						.fillMaxSize()
-						.alpha(0.4f)
+					modifier = Modifier.fillMaxSize(),
+					contentScale = ContentScale.Crop
 				)
 			}
 
@@ -128,18 +138,24 @@ fun LauncherRoot() {
 				onAppClick = { pkg -> appRepository.launchApp(pkg, context) }
 			)
 
-			// Кнопка открытия меню (с отступом статусбара)
-			IconButton(
-				onClick = { menuOpen = !menuOpen },
-				modifier = Modifier
-					.align(Alignment.TopEnd)
-					.padding(top = statusBarPadding, end = 16.dp)
+			// Кнопка меню (скрывается при открытии)
+			AnimatedVisibility(
+				visible = !menuOpen,
+				enter = fadeIn(animationSpec = tween(200)),
+				exit = fadeOut(animationSpec = tween(100))
 			) {
-				Icon(Icons.Default.MoreVert, "Меню", tint = textColor)
+				IconButton(
+					onClick = { menuOpen = true },
+					modifier = Modifier
+						.align(Alignment.TopEnd)
+						.padding(top = statusBarPadding, end = 16.dp)
+				) {
+					Icon(Icons.Default.MoreVert, "Меню", tint = textColor)
+				}
 			}
 		}
 
-		// --- НИЖНЯЯ ЧАСТЬ: КНОПКА ПРИЛОЖЕНИЙ ---
+		// Кнопка приложений
 		Button(
 			onClick = { drawerOpen = true },
 			modifier = Modifier
@@ -165,17 +181,11 @@ fun LauncherRoot() {
 		)
 	}
 
-	// Диалог "О лаунчере"
+	// Экран "О лаунчере"
 	if (aboutOpen) {
-		AlertDialog(
-			onDismissRequest = { aboutOpen = false },
-			properties = DialogProperties(usePlatformDefaultWidth = false),
-			modifier = Modifier.padding(32.dp),
-			title = { Text("Kasatka Launcher") },
-			text = { Text("Beta v1.0\nKotlin + Jetpack Compose") },
-			confirmButton = {
-				TextButton(onClick = { aboutOpen = false }) { Text("Закрыть") }
-			}
+		AboutScreen(
+			isDarkTheme = isDarkTheme,
+			onClose = { aboutOpen = false }
 		)
 	}
 }
@@ -199,22 +209,8 @@ private fun MenuContent(
 		modifier = Modifier
 			.fillMaxWidth()
 			.background(menuBg)
-			.padding(top = statusBarPadding) // Отступ под статусбар
+			.padding(top = statusBarPadding)
 	) {
-		// Шапка меню с кнопкой закрытия
-		Row(
-			modifier = Modifier
-				.fillMaxWidth()
-				.padding(horizontal = 16.dp, vertical = 12.dp),
-			horizontalArrangement = Arrangement.SpaceBetween,
-			verticalAlignment = Alignment.CenterVertically
-		) {
-			Text("Настройки", style = MaterialTheme.typography.titleMedium, color = textColor)
-			IconButton(onClick = onClose) {
-				Icon(Icons.Default.Close, contentDescription = "Закрыть", tint = textColor)
-			}
-		}
-
 		// Пункты меню с каскадной анимацией
 		MenuItem(0, menuOpen, textColor, onClick = onCycleGrid) {
 			Text("Сетка: $gridColumns колонок", color = textColor)
@@ -228,7 +224,7 @@ private fun MenuContent(
 		MenuItem(3, menuOpen, textColor, onClick = onAbout) {
 			Text("О лаунчере", color = textColor)
 		}
-		
+
 		Spacer(Modifier.height(16.dp))
 	}
 }
@@ -241,14 +237,14 @@ private fun MenuItem(
 	onClick: () -> Unit,
 	content: @Composable () -> Unit
 ) {
-	// Каскадное появление: каждый следующий пункт появляется с задержкой
 	AnimatedVisibility(
 		visible = visible,
-		enter = fadeIn(animationSpec = tween(300, delayMillis = index * 60)) +
+		enter = fadeIn(animationSpec = tween(250, delayMillis = index * 60)) +
 				slideInVertically(
-					initialOffsetY = { -20 },
-					animationSpec = tween(300, delayMillis = index * 60)
-				)
+					initialOffsetY = { -10 },
+					animationSpec = tween(250, delayMillis = index * 60)
+				),
+		exit = fadeOut(animationSpec = tween(150))
 	) {
 		Row(
 			modifier = Modifier

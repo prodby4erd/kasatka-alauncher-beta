@@ -8,11 +8,11 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.kasatka.alauncher"
-        minSdk = 26
-        targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+    applicationId = "com.kasatka.alauncher"
+    minSdk = 26
+    targetSdk = 34
+    versionCode = 2
+    versionName = "1.1.0-beta"
     }
 
     buildFeatures {
