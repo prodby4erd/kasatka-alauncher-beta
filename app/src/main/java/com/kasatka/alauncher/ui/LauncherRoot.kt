@@ -3,16 +3,14 @@ package com.kasatka.alauncher.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
@@ -28,8 +26,6 @@ import com.kasatka.alauncher.data.AppRepository
 import com.kasatka.alauncher.data.HomeRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 
 @Composable
 fun LauncherRoot() {
@@ -84,7 +80,7 @@ fun LauncherRoot() {
 			.fillMaxSize()
 			.background(backgroundColor)
 	) {
-		// Меню с анимацией выпадения
+		// Меню с анимацией выпадения сверху
 		AnimatedVisibility(
 			visible = menuOpen,
 			enter = slideInVertically(
@@ -120,7 +116,7 @@ fun LauncherRoot() {
 				.weight(1f)
 				.fillMaxWidth()
 		) {
-			// Обои на весь экран без затемнения
+			// Обои на весь экран
 			if (wallpaperBitmap != null) {
 				Image(
 					bitmap = wallpaperBitmap.asImageBitmap(),
