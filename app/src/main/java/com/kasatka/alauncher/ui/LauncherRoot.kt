@@ -28,6 +28,8 @@ import com.kasatka.alauncher.data.AppRepository
 import com.kasatka.alauncher.data.HomeRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 
 @Composable
 fun LauncherRoot() {
@@ -85,12 +87,12 @@ fun LauncherRoot() {
 		// Меню с анимацией выпадения
 		AnimatedVisibility(
 			visible = menuOpen,
-			enter = expandVertically(
-				expandFrom = Alignment.Top,
+			enter = slideInVertically(
+				initialOffsetY = { -it },
 				animationSpec = tween(300)
 			) + fadeIn(animationSpec = tween(300)),
-			exit = shrinkVertically(
-				shrinkTowards = Alignment.Top,
+			exit = slideOutVertically(
+				targetOffsetY = { -it },
 				animationSpec = tween(200)
 			) + fadeOut(animationSpec = tween(200))
 		) {
